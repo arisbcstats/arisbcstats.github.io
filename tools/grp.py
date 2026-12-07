@@ -68,7 +68,18 @@ for f in fs:
         k['m2']+=t['tot_sTwoPointersMade']; k['a2']+=t['tot_sTwoPointersAttempted']; k['m3']+=t['tot_sThreePointersMade']; k['a3']+=t['tot_sThreePointersAttempted']; k['fm']+=t['tot_sFreeThrowsMade']; k['fa']+=t['tot_sFreeThrowsAttempted']; k['pir']+=t.get('tot_eff_5',0); k['oto']+=o['tot_sTurnovers']
         k['drb']+=t['tot_sReboundsDefensive']; k['odrb']+=o['tot_sReboundsDefensive']; k['ooreb']+=o['tot_sReboundsOffensive']; k['ofga']+=o['tot_sTwoPointersAttempted']+o['tot_sThreePointersAttempted']; k['ofa']+=o['tot_sFreeThrowsAttempted']
 R=d['standings']['gbl']['results']; P=collections.Counter(); N=collections.Counter()
-for r,h,a,hs,as_ in R: P[h]+=hs; P[a]+=as_; N[h]+=1; N[a]+=1
+# αγώνες που το FIBA LiveStats δεν έχει ολοκληρωμένους (π.χ. κολλημένο feed) εξαιρούνται και από τις δύο πλευρές του ελέγχου
+FP=collections.Counter()
+for f in fs:
+    if f and 'tm' in f and str(f.get('clock','')).startswith('00:00') and (f.get('period',0)>=4 or f.get('periodType')=='OVERTIME'):
+        a_,b_=gname(f['tm']['1']['name']),gname(f['tm']['2']['name'])
+        if a_ and b_: FP[frozenset((a_,b_))]+=1
+UR=collections.Counter(frozenset((r[1],r[2])) for r in R)
+miss=[r for r in R if FP[frozenset((r[1],r[2]))]<UR[frozenset((r[1],r[2]))]]
+if miss: print('GBL σημείωση: χωρίς ολοκληρωμένο box score στο FIBA, εκτός κατάταξης:',[r[1]+'-'+r[2] for r in miss])
+for r,h,a,hs,as_ in R:
+    if [r,h,a,hs,as_] in miss: continue
+    P[h]+=hs; P[a]+=as_; N[h]+=1; N[a]+=1
 bad=[n for n,k in K.items() if (k['gp'],k['pts'])!=(N[n],P[n])]
 if bad or not K: print('GBL ΠΡΟΒΛΗΜΑ (τα αγωνιστικά του FIBA δεν ταιριάζουν με standings.gbl.results)',bad)
 else: G['GBL']={'round':max(r[0] for r in R),'teams':fin(K,None)}; print('GBL OK',ok,'αγώνες',len(K),'ομάδες')
