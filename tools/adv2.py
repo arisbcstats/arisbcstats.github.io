@@ -31,7 +31,8 @@ def build(g):
             for e in (pbp.get(q) or []):
                 if not e['MARKERTIME']: continue
                 # λάθος χρόνος (π.χ. '04.2', '23.?'): κρατάμε τον χρόνο της προηγούμενης φάσης
-                if re.fullmatch(r'\d\d:\d\d',e['MARKERTIME']): rem=secs(e['MARKERTIME'])
+                # ο χρόνος δεν γυρίζει πίσω μέσα στην περίοδο (π.χ. βολή καταγεγραμμένη στο 00:33 μετά από τρίποντο στο 00:31)
+                if re.fullmatch(r'\d\d:\d\d',e['MARKERTIME']): rem=min(rem,secs(e['MARKERTIME']))
                 if e['POINTS_A'] is None and e['POINTS_B'] is None: continue
                 T=600*min(per-1,4)+(plen-rem)
                 pa=e['POINTS_A'] if e['POINTS_A'] is not None else (F if isA else A); pb=e['POINTS_B'] if e['POINTS_B'] is not None else (A if isA else F)
